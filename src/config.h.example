@@ -1,0 +1,8 @@
+#pragma once
+
+// ── WiFi 설정 ──────────────────────────────────────────────────────────────
+// 이 파일을 config.h로 복사하고 실제 값을 입력하세요.
+// $ cp src/config.h.example src/config.h
+
+#define WIFI_SSID "your-wifi-ssid"
+#define WIFI_PASS "your-wifi-password"

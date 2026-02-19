@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP8266 WifiLog — Preview</title>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1e1e1e;color:#d4d4d4;font-family:'Courier New',monospace;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{background:#252526;padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #3c3c3c;flex-shrink:0}
+#dot{width:9px;height:9px;border-radius:50%;background:#555;flex-shrink:0;transition:background .3s}
+#dot.on{background:#4ec9b0}
+h1{font-size:20px;color:#ccc;flex:1}
+#clr{background:none;border:1px solid #555;color:#f48771;padding:6px 14px;border-radius:3px;cursor:pointer;font-size:15px;font-family:monospace;margin-left:4px}
+#clr:hover{border-color:#f48771}
+#logs{flex:1;overflow-y:auto;padding:8px 10px}
+.l{padding:2px 6px;font-size:16px;line-height:1.7;white-space:pre-wrap;word-break:break-all;border-radius:2px}
+.l:hover{background:#2a2d2e}
+.ts{color:#4a4a4a;margin-right:8px;user-select:none}
+.lv{font-weight:bold;margin-right:10px;display:inline-block;width:56px}
+.E{color:#e74c3c}
+.W{color:#f39c12}
+.I{color:#4fc1ff}
+.D{color:#666}
+footer{background:#252526;padding:10px 16px;font-size:16px;color:#999;border-top:1px solid #3c3c3c;display:flex;gap:20px;flex-shrink:0}
+#fs{margin-left:auto}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+#fs.live{color:#4ec9b0;animation:blink 1.4s ease-in-out infinite}
+#mode-wrap{display:flex;align-items:center;gap:6px;border-right:1px solid #3c3c3c;padding-right:14px}
+#demo-cb{accent-color:#4ec9b0;width:15px;height:15px;cursor:pointer;flex-shrink:0}
+.m-on{color:#4ec9b0;font-size:15px;font-family:monospace}.m-off{color:#555;font-size:15px;font-family:monospace}.m-sep{color:#444}
+svg.lucide{width:1.1em;height:1.1em;vertical-align:-0.15em;flex-shrink:0}
+#retro-wrap{display:flex;align-items:center;gap:6px;border-left:1px solid #3c3c3c;padding-left:14px;cursor:pointer;font-size:15px;font-family:monospace;color:#888;user-select:none}
+#retro-cb{accent-color:#00ff41;width:15px;height:15px;cursor:pointer;flex-shrink:0}
+@keyframes flicker{0%,89%,100%{opacity:1}90%{opacity:.97}92%{opacity:.94}94%{opacity:.98}96%{opacity:.95}98%{opacity:.99}}
+@keyframes scanroll{from{background-position:0 0}to{background-position:0 8px}}
+body.retro{background:#030a03;animation:flicker 7s ease-in-out infinite}
+body.retro::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0px,rgba(0,0,0,.22) 1px,transparent 1px,transparent 4px);pointer-events:none;z-index:9998;animation:scanroll 0.15s linear infinite}
+body.retro::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,8,0,.9) 100%);pointer-events:none;z-index:9999}
+body.retro header{background:#030a03;border-bottom-color:#003300}
+body.retro footer{background:#030a03;border-top-color:#003300;color:#006600}
+body.retro #logs{background:#030a03}
+body.retro h1{color:#00ff41;text-shadow:0 0 14px #00ff41,0 0 4px #00cc33}
+body.retro #dot.on{background:#00ff41;box-shadow:0 0 8px #00ff41}
+body.retro .ts{color:#004d00}
+body.retro .I{color:#00ff41;text-shadow:0 0 7px rgba(0,255,65,.8)}
+body.retro .W{color:#aaff00;text-shadow:0 0 7px rgba(170,255,0,.8)}
+body.retro .E{color:#ff4400;text-shadow:0 0 8px rgba(255,68,0,.9)}
+body.retro .D{color:#007700}
+body.retro #clr{border-color:#004400;color:#00aa33}
+body.retro #clr:hover{border-color:#00ff41;color:#00ff41}
+body.retro #fs.live{color:#00ff41;text-shadow:0 0 8px #00ff41}
+body.retro #mode-wrap{border-right-color:#003300}
+body.retro .m-on{color:#00ff41}
+body.retro .m-off{color:#004400}
+body.retro .m-sep{color:#002200}
+body.retro #retro-wrap{color:#00aa33;border-left-color:#003300}
+body.retro svg.lucide{color:#00ff41}
+
+/* ── Preview 전용 ────────────────────────────────── */
+#preview-bar{background:#1a1a2e;border-bottom:1px solid #333;padding:6px 14px;display:flex;align-items:center;gap:12px;font-size:13px;color:#666;flex-shrink:0}
+#preview-bar b{color:#4ec9b0}
+#device-ip{background:#0d0d0d;border:1px solid #333;color:#ccc;padding:3px 8px;border-radius:3px;font-family:monospace;font-size:13px;width:160px}
+#connect-btn{background:none;border:1px solid #3c8a3c;color:#4ec9b0;padding:3px 10px;border-radius:3px;cursor:pointer;font-size:13px;font-family:monospace}
+#connect-btn:hover{border-color:#4ec9b0}
+#conn-status{font-size:13px;color:#555}
+</style>
+</head>
+<body>
+<!-- Preview 전용 툴바 -->
+<div id="preview-bar">
+  <b>Preview Mode</b>
+  <span style="color:#444">|</span>
+  <span>Device IP:</span>
+  <input id="device-ip" type="text" value="192.168.0.111" placeholder="192.168.x.x">
+  <button id="connect-btn">Connect Real</button>
+  <span id="conn-status">demo data</span>
+</div>
+
+<header>
+  <div id="dot"></div>
+  <h1><i data-lucide="radio"></i> ESP8266 WifiLog</h1>
+  <span id="mode-wrap">
+    <input type="checkbox" id="demo-cb" checked>
+    <span id="dl" class="m-on">Demo</span>
+    <span class="m-sep">|</span>
+    <span id="rl" class="m-off">Real</span>
+  </span>
+  <button id="clr"><i data-lucide="trash-2"></i> Clear</button>
+  <label id="retro-wrap"><input type="checkbox" id="retro-cb"> Retro</label>
+</header>
+<div id="logs"></div>
+<footer>
+  <span id="fu">Uptime: --</span>
+  <span id="fh">Heap: --</span>
+  <span id="fc">Lines: 0</span>
+  <span id="fs">demo mode</span>
+</footer>
+
+<script>
+var all = [];
+var logsEl = document.getElementById('logs');
+var demoMode = true;
+var realMode = false;
+var startTime = Date.now();
+var demoIdx = 0;
+var demoTimer = null;
+var pollTimer = null;
+var lastTs = 0;
+var fakeHeap = 42000;
+
+// ── 유틸 ────────────────────────────────────────
+function fmt(ts) {
+  var d = new Date(ts * 1000);
+  return [d.getHours(), d.getMinutes(), d.getSeconds()]
+    .map(function(x){ return x < 10 ? '0'+x : x; }).join(':');
+}
+function fmtMs(ms) {
+  var s = Math.floor(ms / 1000);
+  return [Math.floor(s/3600), Math.floor((s%3600)/60), s%60]
+    .map(function(x){ return x < 10 ? '0'+x : x; }).join(':');
+}
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function nowTs() { return Math.floor(Date.now() / 1000); }
+
+// ── 렌더 ────────────────────────────────────────
+function render() {
+  var atBottom = logsEl.scrollHeight - logsEl.scrollTop - logsEl.clientHeight < 60;
+  var html = '';
+  all.forEach(function(l) {
+    var c = l.level[0];
+    html += '<div class="l"><span class="ts">'+fmt(l.ts)+'</span>'
+          + '<span class="lv '+c+'">'+l.level+'</span>'
+          + '<span class="'+c+'">'+esc(l.msg)+'</span></div>';
+  });
+  logsEl.innerHTML = html;
+  if (atBottom) logsEl.scrollTop = logsEl.scrollHeight;
+  document.getElementById('fc').textContent = 'Lines: ' + all.length;
+}
+
+function pushLog(level, msg) {
+  all.push({ ts: nowTs(), level: level, msg: msg });
+  if (all.length > 2000) all = all.slice(-2000);
+  render();
+}
+
+function updateFooter(uptimeMs, heapBytes) {
+  document.getElementById('fu').textContent = 'Uptime: ' + fmtMs(uptimeMs);
+  document.getElementById('fh').textContent = 'Heap: ' + Math.round(heapBytes / 1024) + 'KB';
+}
+
+// ── Demo 데이터 ──────────────────────────────────
+var demoMessages = [
+  ['INFO',  function(i){ return 'Heartbeat | uptime=' + Math.floor((Date.now()-startTime)/1000) + 's'; }],
+  ['DEBUG', function(i){ fakeHeap -= 200+Math.floor(Math.random()*300); if(fakeHeap<28000)fakeHeap=42000; return 'Free heap: ' + fakeHeap + ' bytes'; }],
+  ['INFO',  function(i){ return 'WiFi RSSI: -' + (52+Math.floor(Math.random()*20)) + ' dBm'; }],
+  ['INFO',  function(i){ return 'Temp sensor: ' + (20+Math.floor(Math.random()*15)) + '.' + Math.floor(Math.random()*9) + ' C'; }],
+  ['WARN',  function(i){ return 'Humidity above threshold: ' + (75+Math.floor(Math.random()*20)) + '%'; }],
+  ['DEBUG', function(i){ return 'HTTP clients active, heap=' + fakeHeap; }],
+  ['INFO',  function(i){ return 'TX packet: ' + (64+Math.floor(Math.random()*512)) + ' bytes'; }],
+  ['ERROR', function(i){ return 'I2C timeout on device 0x' + (0x48+Math.floor(Math.random()*4)).toString(16); }],
+  ['INFO',  function(i){ return 'Sensor poll OK'; }],
+  ['WARN',  function(i){ return 'Battery low: 3.' + Math.floor(Math.random()*3) + 'V'; }],
+  ['DEBUG', function(i){ return 'Loop cycle #' + i; }],
+  ['INFO',  function(i){ return 'Client connected: 192.168.0.' + (10+Math.floor(Math.random()*50)); }],
+];
+
+function runDemo() {
+  if (!demoMode) return;
+  var entry = demoMessages[demoIdx % demoMessages.length];
+  pushLog(entry[0], entry[1](demoIdx));
+  demoIdx++;
+  updateFooter(Date.now() - startTime, fakeHeap);
+  var fs = document.getElementById('fs'); fs.textContent = '● live'; fs.className = 'live';
+  document.getElementById('dot').className = 'on';
+  document.getElementById('conn-status').textContent = 'demo data';
+}
+
+function startDemo() {
+  if (demoTimer) clearInterval(demoTimer);
+  demoTimer = setInterval(runDemo, 3000);
+  runDemo(); // 즉시 첫 로그
+}
+function stopDemo() {
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+}
+
+// ── Real 모드 폴링 ───────────────────────────────
+function getBaseURL() {
+  var ip = document.getElementById('device-ip').value.trim();
+  return 'http://' + ip;
+}
+
+function poll() {
+  if (!realMode) return;
+  fetch(getBaseURL() + '/logs?since=' + lastTs)
+    .then(function(r){ return r.json(); })
+    .then(function(d) {
+      document.getElementById('dot').className = 'on';
+      var fs = document.getElementById('fs'); fs.textContent = '● live'; fs.className = 'live';
+      document.getElementById('conn-status').textContent = 'connected';
+      if (d.logs && d.logs.length > 0) {
+        d.logs.forEach(function(l){ if (l.ts > lastTs) lastTs = l.ts; });
+        all = all.concat(d.logs);
+        if (all.length > 2000) all = all.slice(-2000);
+        render();
+      }
+      if (d.uptime !== undefined) {
+        updateFooter(d.uptime, d.free_heap);
+      }
+    })
+    .catch(function() {
+      document.getElementById('dot').className = '';
+      var fs = document.getElementById('fs'); fs.textContent = '○ reconnecting...'; fs.className = '';
+      document.getElementById('conn-status').textContent = 'disconnected';
+    });
+}
+
+function startReal() {
+  if (pollTimer) clearInterval(pollTimer);
+  lastTs = 0;
+  poll();
+  pollTimer = setInterval(poll, 2000);
+}
+function stopReal() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+// ── 이벤트 ──────────────────────────────────────
+document.getElementById('demo-cb').addEventListener('change', function() {
+  demoMode = this.checked;
+  realMode = !this.checked;
+  document.getElementById('dl').className = demoMode ? 'm-on' : 'm-off';
+  document.getElementById('rl').className = realMode ? 'm-on' : 'm-off';
+  if (demoMode) {
+    stopReal();
+    startDemo();
+  } else {
+    stopDemo();
+    startReal();
+  }
+});
+
+document.getElementById('connect-btn').addEventListener('click', function() {
+  document.getElementById('demo-cb').checked = false;
+  demoMode = false;
+  realMode = true;
+  document.getElementById('dl').className = 'm-off';
+  document.getElementById('rl').className = 'm-on';
+  stopDemo();
+  all = []; lastTs = 0; render();
+  startReal();
+});
+
+document.getElementById('clr').addEventListener('click', function() {
+  if (realMode) {
+    fetch(getBaseURL() + '/logs/clear', { method: 'POST' }).catch(function(){});
+  }
+  all = []; lastTs = 0; render();
+  if (demoMode) pushLog('INFO', 'Log buffer cleared by user');
+});
+
+document.getElementById('retro-cb').addEventListener('change', function() {
+  document.body.classList.toggle('retro', this.checked);
+});
+
+// ── 초기화 ──────────────────────────────────────
+// 부팅 로그 시뮬레이션
+(function initLogs() {
+  var now = nowTs();
+  [
+    ['INFO',  'WifiLog v1.0 booting'],
+    ['INFO',  'Connecting to WiFi: MIHO-2.4G'],
+    ['INFO',  'WiFi connected! IP: 192.168.0.111'],
+    ['INFO',  'RSSI: -61 dBm'],
+    ['INFO',  'Free heap: 42016 bytes'],
+    ['INFO',  'Syncing NTP time...'],
+    ['INFO',  'Time synced: 2026-02-19 14:30:00 (KST)'],
+    ['INFO',  'Web server started on port 80'],
+  ].forEach(function(e, i) {
+    all.push({ ts: now - 24 + i, level: e[0], msg: e[1] });
+  });
+  render();
+})();
+
+startDemo();
+lucide.createIcons();
+</script>
+</body>
+</html>

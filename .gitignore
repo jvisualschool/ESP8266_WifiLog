@@ -1,0 +1,16 @@
+# PlatformIO build artifacts
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# PlatformIO IDE files
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
+*.DS_Store
+
+# ── 보안: WiFi 자격증명 ────────────────────────────────────────────────────
+# 절대 커밋하지 마세요 — config.h.example을 참고하세요
+src/config.h
